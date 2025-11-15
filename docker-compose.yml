@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: rent-ride-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: rent_and_ride_admin
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: adminpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/migrations/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - rent-ride-network
+
+  backend:
+    build: ./backend
+    container_name: rent-ride-backend
+    environment:
+      DB_HOST: mysql
+      DB_USER: admin
+      DB_PASS: adminpass
+      DB_NAME: rent_and_ride_admin
+      JWT_SECRET: your-production-jwt-secret-key
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mysql
+    volumes:
+      - ./backend/uploads:/app/uploads
+    networks:
+      - rent-ride-network
+
+  frontend:
+    build: ./frontend
+    container_name: rent-ride-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - rent-ride-network
+
+volumes:
+  mysql_data:
+
+networks:
+  rent-ride-network:
+    driver: bridge
